@@ -24,9 +24,16 @@
     SESSIONS: 'gaibby_chat_sessions',
     CURRENT_SESSION_ID: 'gaibby_current_session_id',
     ECO_METRICS: 'gaibby_eco_metrics',
+    ECO_HABITS: 'gaibby_eco_habits',
+    UI_V3_MIGRATED: 'gaibby_ui_v3',
     DOWNLOADED_MODELS: 'gaibby_downloaded_models',
     ACTIVE_MODEL: 'gaibby_active_model'
   };
+
+  if (!localStorage.getItem(STORAGE_KEYS.UI_V3_MIGRATED)) {
+    localStorage.setItem(STORAGE_KEYS.SPEEDO_LAYOUT, 'ROW');
+    localStorage.setItem(STORAGE_KEYS.UI_V3_MIGRATED, '1');
+  }
 
   const state = {
     assistantName: localStorage.getItem(STORAGE_KEYS.NAME) || 'GAIbby',
@@ -34,9 +41,14 @@
     customColors: JSON.parse(localStorage.getItem(STORAGE_KEYS.CUSTOM_COLORS) || '{"outer":"#0057E7","mid":"#0A84FF","light":"#00C2FF","bg":"#04112E"}'),
     silenceTimerMs: parseInt(localStorage.getItem(STORAGE_KEYS.SILENCE_TIMER) || '3000', 10),
     fontScale: parseInt(localStorage.getItem(STORAGE_KEYS.FONT_SCALE) || '100', 10),
-    speedoLayout: localStorage.getItem(STORAGE_KEYS.SPEEDO_LAYOUT) || 'GRID_2X2',
+    speedoLayout: localStorage.getItem(STORAGE_KEYS.SPEEDO_LAYOUT) || 'ROW',
     speedoMetric: localStorage.getItem(STORAGE_KEYS.SPEEDO_METRIC) || 'ALL',
+    speedoCollapsed: false,
+    speedoExpanded: false,
+    activeTab: 'chat',
     activeMode: 'default',
+    modelFilterCat: 'all',
+    ecoHabits: JSON.parse(localStorage.getItem(STORAGE_KEYS.ECO_HABITS) || '{"dark":true,"offline":true,"compact":true,"speedo":true}'),
     currentSessionId: localStorage.getItem(STORAGE_KEYS.CURRENT_SESSION_ID) || 'session_default',
     sessions: JSON.parse(localStorage.getItem(STORAGE_KEYS.SESSIONS) || '[]'),
     messages: [],
@@ -170,18 +182,47 @@
     el.headerAvatarImg = document.getElementById('headerAvatarImg');
     el.headerStatusText = document.getElementById('headerStatusText');
     el.headerStatusIndicator = document.getElementById('headerStatusIndicator');
+    el.headerStatusIcon = document.getElementById('headerStatusIcon');
     el.avatarPickerTrigger = document.getElementById('avatarPickerTrigger');
-    el.openSettingsBtn = document.getElementById('openSettingsBtn');
+    el.topNewChatBtn = document.getElementById('topNewChatBtn');
     el.openIntroBtn = document.getElementById('openIntroBtn');
-    el.openModelsBtn = document.getElementById('openModelsBtn');
+    el.guideIntroBtn = document.getElementById('guideIntroBtn');
     el.openSidebarBtn = document.getElementById('openSidebarBtn');
     el.modesStrip = document.getElementById('modesStrip');
+    el.chatStage = document.getElementById('chatStage');
+    el.welcomeHeroCard = document.getElementById('welcomeHeroCard');
+    el.heroLogoWrap = document.getElementById('heroLogoWrap');
+    el.heroTitle = document.getElementById('heroTitle');
+
+    // Bottom Navigation & Tab Views
+    el.bottomNav = document.getElementById('bottomNav');
+    el.tabViews = {
+      chat: document.getElementById('tabChat'),
+      models: document.getElementById('tabModels'),
+      settings: document.getElementById('tabSettings'),
+      guide: document.getElementById('tabGuide')
+    };
+
+    // Floating Eco Speedometers
     el.speedoDock = document.getElementById('speedoDock');
+    el.speedoCardBody = document.getElementById('speedoCardBody');
+    el.speedoDragHandle = document.getElementById('speedoDragHandle');
+    el.speedoMiniPill = document.getElementById('speedoMiniPill');
+    el.speedoMiniText = document.getElementById('speedoMiniText');
+    el.speedoTag = document.getElementById('speedoTag');
+    el.speedoSourceText = document.getElementById('speedoSourceText');
     el.cycleMetricBtn = document.getElementById('cycleMetricBtn');
-    el.cycleLayoutBtn = document.getElementById('cycleLayoutBtn');
+    el.expandSpeedoBtn = document.getElementById('expandSpeedoBtn');
     el.toggleSpeedoBtn = document.getElementById('toggleSpeedoBtn');
     el.speedoGrid = document.getElementById('speedoGrid');
     el.savingsBannerText = document.getElementById('savingsBannerText');
+    el.gaugeItems = {
+      ENERGY: document.getElementById('gaugeItemEnergy'),
+      WATER: document.getElementById('gaugeItemWater'),
+      BATTERY: document.getElementById('gaugeItemBattery'),
+      CO2: document.getElementById('gaugeItemCo2')
+    };
+
     el.chatScrollArea = document.getElementById('chatScrollArea');
     el.messagesList = document.getElementById('messagesList');
     el.chatInput = document.getElementById('chatInput');
@@ -193,9 +234,7 @@
     el.pendingAttachmentsBar = document.getElementById('pendingAttachmentsBar');
     el.fileInput = document.getElementById('fileInput');
 
-    // Modals
-    el.settingsModal = document.getElementById('settingsModal');
-    el.closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    // Settings Tab Controls
     el.assistantNameInput = document.getElementById('assistantNameInput');
     el.logoGallery = document.getElementById('logoGallery');
     el.hsvWheelCanvas = document.getElementById('hsvWheelCanvas');
@@ -206,6 +245,12 @@
     el.silenceTimerLabel = document.getElementById('silenceTimerLabel');
     el.fontScaleSlider = document.getElementById('fontScaleSlider');
     el.fontScaleLabel = document.getElementById('fontScaleLabel');
+    el.resetSpeedoPosBtn = document.getElementById('resetSpeedoPosBtn');
+
+    // Guide Tab Controls
+    el.guideEcoPercent = document.getElementById('guideEcoPercent');
+    el.ecoProgressPercent = document.getElementById('ecoProgressPercent');
+    el.ecoHabitList = document.getElementById('ecoHabitList');
 
     // Intro Tour
     el.introModal = document.getElementById('introModal');
@@ -225,13 +270,14 @@
     el.closeStudioBtn = document.getElementById('closeStudioBtn');
     el.studioTopicInput = document.getElementById('studioTopicInput');
     el.generateStudioQuizBtn = document.getElementById('generateStudioQuizBtn');
+    el.quickStudioSchemaBtn = document.getElementById('quickStudioSchemaBtn');
+    el.quickStudioFlashcardsBtn = document.getElementById('quickStudioFlashcardsBtn');
 
-    // Models Modal
-    el.modelsModal = document.getElementById('modelsModal');
-    el.closeModelsBtn = document.getElementById('closeModelsBtn');
+    // Models Tab Controls
     el.modelSearchInput = document.getElementById('modelSearchInput');
     el.modelCategoryTabs = document.getElementById('modelCategoryTabs');
     el.modelsListContainer = document.getElementById('modelsListContainer');
+    el.modelsCountBadge = document.getElementById('modelsCountBadge');
 
     // Live Voice Modal
     el.liveVoiceModal = document.getElementById('liveVoiceModal');
@@ -296,37 +342,34 @@
       const h = canvas.height;
       phase += 0.003;
 
-      // Vertical base background
-      const grad = ctx.createLinearGradient(0, 0, 0, h);
-      grad.addColorStop(0, '#03102B');
-      grad.addColorStop(0.35, '#072359');
-      grad.addColorStop(0.7, '#0A3A82');
-      grad.addColorStop(1, '#041B44');
+      // Luminous deep-ocean teal-to-sapphire gradient matching the Android backdrop
+      const grad = ctx.createLinearGradient(0, 0, w * 0.25, h);
+      grad.addColorStop(0, '#015889');
+      grad.addColorStop(0.28, '#024B8C');
+      grad.addColorStop(0.62, '#074099');
+      grad.addColorStop(1, '#042A6B');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
 
-      // Radial floating luminous orbs
-      const dx1 = Math.cos(phase) * w * 0.14;
-      const dy1 = Math.sin(phase) * h * 0.09;
-      const r1 = ctx.createRadialGradient(w * 0.18 + dx1, h * 0.14 + dy1, 10, w * 0.18 + dx1, h * 0.14 + dy1, w * 0.55);
-      r1.addColorStop(0, 'rgba(0, 229, 255, 0.22)');
-      r1.addColorStop(0.5, 'rgba(0, 194, 255, 0.10)');
+      // Soft drifting luminous orbs
+      const maxDim = Math.max(w, h);
+      const dx1 = Math.cos(phase) * w * 0.08;
+      const dy1 = Math.sin(phase) * h * 0.06;
+      const r1 = ctx.createRadialGradient(w * 0.22 + dx1, h * 0.16 + dy1, 10, w * 0.22 + dx1, h * 0.16 + dy1, maxDim * 0.48);
+      r1.addColorStop(0, 'rgba(0, 212, 232, 0.24)');
+      r1.addColorStop(0.5, 'rgba(0, 158, 212, 0.10)');
       r1.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = r1;
-      ctx.beginPath();
-      ctx.arc(w * 0.18 + dx1, h * 0.14 + dy1, w * 0.55, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(0, 0, w, h);
 
-      const dx2 = Math.sin(phase * 0.85) * w * 0.12;
-      const dy2 = Math.cos(phase * 0.85) * h * 0.10;
-      const r2 = ctx.createRadialGradient(w * 0.86 + dx2, h * 0.38 + dy2, 10, w * 0.86 + dx2, h * 0.38 + dy2, w * 0.6);
-      r2.addColorStop(0, 'rgba(37, 99, 235, 0.28)');
-      r2.addColorStop(0.5, 'rgba(10, 132, 255, 0.12)');
+      const dx2 = Math.sin(phase * 0.85) * w * 0.08;
+      const dy2 = Math.cos(phase * 0.85) * h * 0.07;
+      const r2 = ctx.createRadialGradient(w * 0.78 + dx2, h * 0.54 + dy2, 10, w * 0.78 + dx2, h * 0.54 + dy2, maxDim * 0.52);
+      r2.addColorStop(0, 'rgba(32, 118, 255, 0.30)');
+      r2.addColorStop(0.5, 'rgba(10, 92, 224, 0.12)');
       r2.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = r2;
-      ctx.beginPath();
-      ctx.arc(w * 0.86 + dx2, h * 0.38 + dy2, w * 0.6, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(0, 0, w, h);
 
       ambientAnimationId = requestAnimationFrame(render);
     }
@@ -345,7 +388,6 @@
     ctx.clearRect(0, 0, w, h);
 
     const {
-      label,
       valueText,
       targetFraction,
       primaryColor,
@@ -355,121 +397,145 @@
 
     const fraction = Math.max(0, Math.min(1, targetFraction));
     const cx = w / 2;
-    const cy = h * 0.52;
-    const radius = Math.min(cx, cy) * 0.82;
-    const startAngle = 150 * (Math.PI / 180);
-    const totalSweep = 240 * (Math.PI / 180);
+    const cy = h * 0.58;
+    const radius = Math.min(w * 0.42, h * 0.50);
+    const startAngle = 148 * (Math.PI / 180);
+    const totalSweep = 244 * (Math.PI / 180);
 
-    // 1. Background ring track
+    // 1. Sleek thin background ring track (matching Android EcoSpeedometerOverlay)
     ctx.beginPath();
     ctx.arc(cx, cy, radius, startAngle, startAngle + totalSweep, false);
-    ctx.strokeStyle = '#1E293B';
-    ctx.lineWidth = 10;
+    ctx.strokeStyle = 'rgba(100, 136, 178, 0.34)';
+    ctx.lineWidth = 4.5;
     ctx.lineCap = 'round';
     ctx.stroke();
 
     // 2. Colored gradient active arc
-    const arcGrad = ctx.createLinearGradient(cx - radius, cy, cx + radius, cy);
-    arcGrad.addColorStop(0, secondaryColor);
-    arcGrad.addColorStop(1, primaryColor);
+    if (fraction > 0.005) {
+      const arcGrad = ctx.createLinearGradient(cx - radius, cy, cx + radius, cy);
+      arcGrad.addColorStop(0, secondaryColor);
+      arcGrad.addColorStop(1, primaryColor);
 
-    ctx.beginPath();
-    const activeSweep = Math.max(0.04, fraction) * totalSweep;
-    ctx.arc(cx, cy, radius, startAngle, startAngle + activeSweep, false);
-    ctx.strokeStyle = arcGrad;
-    ctx.lineWidth = 10;
-    ctx.lineCap = 'round';
-    ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, startAngle, startAngle + totalSweep * fraction, false);
+      ctx.strokeStyle = arcGrad;
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
 
-    // 3. Radial tick marks (12 ticks)
+    // 3. Delicate radial tick marks
     const tickCount = 12;
     for (let i = 0; i <= tickCount; i++) {
       const angle = startAngle + (totalSweep / tickCount) * i;
       const isMajor = i % 2 === 0;
-      const innerR = isMajor ? radius - 8 : radius - 5;
-      const outerR = radius - 1;
+      const innerR = isMajor ? radius - 9 : radius - 5;
+      const outerR = radius - 1.5;
 
       ctx.beginPath();
       ctx.moveTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
       ctx.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
-      ctx.strokeStyle = isMajor ? '#CBD5E1' : '#475569';
-      ctx.lineWidth = isMajor ? 2 : 1;
+      ctx.strokeStyle = isMajor ? 'rgba(203, 213, 225, 0.72)' : 'rgba(100, 116, 139, 0.45)';
+      ctx.lineWidth = isMajor ? 2 : 1.2;
       ctx.stroke();
     }
 
-    // 4. Rotating needle
+    // 4. Slim rotating needle
     const needleAngle = startAngle + totalSweep * fraction;
-    const needleLen = radius - 6;
+    const needleLen = radius - 8;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(needleAngle) * needleLen, cy + Math.sin(needleAngle) * needleLen);
     ctx.strokeStyle = '#FFFFFF';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.6;
     ctx.lineCap = 'round';
     ctx.stroke();
 
-    // Pivot circles
+    // Center pivot
     ctx.beginPath();
-    ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+    ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
     ctx.fillStyle = primaryColor;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.arc(cx, cy, 2.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFFFFF';
     ctx.fill();
 
     // 5. Lap badge if laps >= 1
     if (laps >= 1) {
-      ctx.fillStyle = primaryColor;
-      ctx.font = 'bold 11px JetBrains Mono';
+      ctx.fillStyle = 'rgba(226, 238, 255, 0.85)';
+      ctx.font = '700 18px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText(`×${laps}`, cx, cy - radius * 0.45);
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`×${laps}`, cx, cy - radius * 0.34);
     }
 
-    // 6. Digital readout at bottom
+    // 6. Crisp digital readout (sized generously for compact display sharpness)
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 15px JetBrains Mono';
+    ctx.font = '700 26px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(valueText, cx, cy + radius * 0.55);
+    ctx.textBaseline = 'middle';
+    ctx.fillText(valueText, cx, cy + radius * 0.46);
+  }
 
-    // 7. Label
-    ctx.fillStyle = primaryColor;
-    ctx.font = 'bold 12px Plus Jakarta Sans';
-    ctx.textAlign = 'center';
-    ctx.fillText(label, cx, h - 8);
+  function fmtIt(num, decimals) {
+    return Number(num || 0).toFixed(decimals).replace('.', ',');
+  }
+
+  const METRIC_LABELS = {
+    ALL: 'Tutto',
+    ENERGY: 'Energia',
+    WATER: 'Acqua',
+    BATTERY: 'Batteria',
+    CO2: 'CO₂'
+  };
+
+  function applySpeedoMetricFilter() {
+    if (!el.gaugeItems) return;
+    const active = state.speedoMetric || 'ALL';
+    if (el.cycleMetricBtn) el.cycleMetricBtn.textContent = METRIC_LABELS[active] || 'Tutto';
+
+    Object.entries(el.gaugeItems).forEach(([key, node]) => {
+      if (!node) return;
+      node.style.display = (active === 'ALL' || active === key) ? 'flex' : 'none';
+    });
+
+    if (el.speedoGrid) {
+      if (active !== 'ALL') {
+        el.speedoGrid.className = 'speedo-grid-single';
+      } else {
+        el.speedoGrid.className = state.speedoLayout === 'GRID_2X2'
+          ? 'speedo-grid-2x2'
+          : (state.speedoLayout === 'COLUMN' ? 'speedo-grid-col' : 'speedo-grid-row');
+      }
+    }
   }
 
   function updateAllSpeedometers() {
     const { totalWaterMl, totalEnergyWh, batteryPercent, cloudCo2Grams, co2SavedGrams, waterSavedMl, energySavedWh } = state.eco;
+    const activeModel = AI_MODELS.find(m => m.id === state.activeModelId);
+    const isCloud = Boolean(activeModel && activeModel.isCloudOnly);
 
-    // 1. Water dial (max 15 ml)
-    const waterLaps = Math.floor(totalWaterMl / 15.0);
-    const waterFrac = (totalWaterMl % 15.0) / 15.0;
-    drawAutomotiveGauge('gaugeWaterCanvas', {
-      label: 'Acqua',
-      valueText: `${totalWaterMl.toFixed(1)} ml`,
-      targetFraction: waterFrac,
-      primaryColor: '#38BDF8',
-      secondaryColor: '#0284C7',
-      laps: waterLaps
-    });
-
-    // 2. Energy dial (max 5.0 Wh)
+    // 1. Energy dial (max 5.0 Wh)
     const energyLaps = Math.floor(totalEnergyWh / 5.0);
     const energyFrac = (totalEnergyWh % 5.0) / 5.0;
     drawAutomotiveGauge('gaugeEnergyCanvas', {
-      label: 'Energia',
-      valueText: `${totalEnergyWh.toFixed(2)} Wh`,
+      valueText: `${fmtIt(totalEnergyWh, 2)}Wh`,
       targetFraction: energyFrac,
       primaryColor: '#FACC15',
       secondaryColor: '#F59E0B',
       laps: energyLaps
     });
 
+    // 2. Water dial (max 15 ml)
+    const waterLaps = Math.floor(totalWaterMl / 15.0);
+    const waterFrac = (totalWaterMl % 15.0) / 15.0;
+    drawAutomotiveGauge('gaugeWaterCanvas', {
+      valueText: `${fmtIt(totalWaterMl, 1)}ml`,
+      targetFraction: waterFrac,
+      primaryColor: '#38BDF8',
+      secondaryColor: '#0284C7',
+      laps: waterLaps
+    });
+
     // 3. Battery dial (0-100%)
     drawAutomotiveGauge('gaugeBatteryCanvas', {
-      label: 'Batteria',
       valueText: `${Math.round(batteryPercent)}%`,
       targetFraction: batteryPercent / 100,
       primaryColor: '#22C55E',
@@ -481,21 +547,35 @@
     const co2Laps = Math.floor(co2Total / 2.0);
     const co2Frac = (co2Total % 2.0) / 2.0;
     drawAutomotiveGauge('gaugeCo2Canvas', {
-      label: 'CO₂',
-      valueText: `${co2SavedGrams > 0 ? '-' : ''}${co2SavedGrams.toFixed(2)} g`,
+      valueText: `${co2SavedGrams > 0 ? '-' : ''}${fmtIt(co2SavedGrams, 2)}g`,
       targetFraction: co2Frac,
-      primaryColor: '#94A3B8',
-      secondaryColor: '#475569',
+      primaryColor: '#CBD5E1',
+      secondaryColor: '#64748B',
       laps: co2Laps
     });
 
-    // Savings banner
+    if (el.speedoSourceText) el.speedoSourceText.textContent = isCloud ? 'CLOUD' : 'LOCALE';
+    if (el.speedoTag) el.speedoTag.classList.toggle('cloud', isCloud);
+
     if (el.savingsBannerText) {
-      el.savingsBannerText.innerHTML = `Risparmio stimato: <strong style="color:var(--eco-mint)">${waterSavedMl.toFixed(1)} ml acqua</strong> · <strong style="color:var(--eco-mint)">${energySavedWh.toFixed(3)} Wh</strong> · <strong style="color:var(--eco-mint)">-${co2SavedGrams.toFixed(2)} g CO₂</strong>`;
+      el.savingsBannerText.classList.toggle('extra', isCloud);
+      el.savingsBannerText.textContent = `Risparmiati offline: ${fmtIt(waterSavedMl, 1)} ml · -${fmtIt(energySavedWh, 2)} Wh vs Cloud · -${fmtIt(co2SavedGrams, 2)} g CO₂`;
+    }
+
+    if (el.speedoMiniText) {
+      el.speedoMiniText.textContent = `${isCloud ? 'CLOUD' : 'LOCALE'} · ${fmtIt(waterSavedMl, 1)} ml`;
     }
 
     if (el.headerStatusText) {
-      el.headerStatusText.textContent = `Offline-Ready (${totalWaterMl.toFixed(1)} ml risparmiati)`;
+      el.headerStatusText.textContent = isCloud ? 'Solo Cloud' : 'Solo Offline';
+    }
+    if (el.headerStatusIndicator) {
+      el.headerStatusIndicator.classList.toggle('cloud', isCloud);
+    }
+    if (el.headerStatusIcon) {
+      el.headerStatusIcon.innerHTML = isCloud
+        ? '<path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>'
+        : '<rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/>';
     }
   }
 
@@ -694,9 +774,12 @@
     const selectedTpl = LOGO_TEMPLATES.find(t => t.id === state.logoTemplate) || LOGO_TEMPLATES[0];
     const imgSrc = selectedTpl.src || './icons/gaibby_logo_blue.png';
 
+    const isDark = Boolean(selectedTpl.isDarkBg);
     if (el.headerAvatarImg) el.headerAvatarImg.src = imgSrc;
+    if (el.avatarPickerTrigger) el.avatarPickerTrigger.classList.toggle('dark-bg', isDark);
     const heroLogo = document.getElementById('heroLogoImg');
     if (heroLogo) heroLogo.src = imgSrc;
+    if (el.heroLogoWrap) el.heroLogoWrap.classList.toggle('dark-bg', isDark);
     if (el.introSceneAvatar) el.introSceneAvatar.src = imgSrc;
 
     // Apply custom accent colors to UI if active
@@ -1211,7 +1294,7 @@
         if (data.assistantName) {
           state.assistantName = String(data.assistantName);
           localStorage.setItem(STORAGE_KEYS.NAME, state.assistantName);
-          if (el.headerAssistantName) el.headerAssistantName.textContent = state.assistantName;
+          applyAssistantName(state.assistantName);
           if (el.assistantNameInput) el.assistantNameInput.value = state.assistantName;
         }
         if (data.logoTemplate) {
@@ -1560,8 +1643,30 @@
     `;
 
     el.messagesList.appendChild(row);
-    el.chatScrollArea.scrollTop = el.chatScrollArea.scrollHeight;
     state.messages.push({ role, content: contentHtml, source });
+    updateHeroVisibility();
+    el.chatScrollArea.scrollTop = el.chatScrollArea.scrollHeight;
+  }
+
+  function updateHeroVisibility() {
+    if (!el.welcomeHeroCard) return;
+    el.welcomeHeroCard.style.display = state.messages.length === 0 ? 'flex' : 'none';
+  }
+
+  function startNewChat() {
+    if (el.messagesList) el.messagesList.innerHTML = '';
+    state.messages = [];
+    clearPendingAttachments();
+    updateHeroVisibility();
+    if (el.sidebarDrawer) el.sidebarDrawer.classList.remove('open');
+    switchTab('chat');
+  }
+
+  function applyAssistantName(name) {
+    const val = (name || '').trim() || 'GAIbby';
+    if (el.headerAssistantName) el.headerAssistantName.textContent = val;
+    if (el.heroTitle) el.heroTitle.textContent = `Ciao, sono ${val}`;
+    if (el.chatInput) el.chatInput.placeholder = `Scrivi a ${val}...`;
   }
 
   function incrementEcoMetrics(waterSaved, energySaved, co2Saved) {
@@ -1690,6 +1795,10 @@
       return matchCat && matchSearch;
     });
 
+    if (el.modelsCountBadge) {
+      el.modelsCountBadge.textContent = `${filtered.length} modelli`;
+    }
+
     filtered.forEach(m => {
       const isDownloaded = state.downloadedModelIds.includes(m.id);
       const isActive = state.activeModelId === m.id;
@@ -1698,18 +1807,18 @@
       card.className = 'quiz-card';
       card.style.margin = '0';
       card.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-          <div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <strong style="color:#fff; font-size:0.95rem;">${m.name}</strong>
-              <span class="pill-badge" style="font-size:0.68rem; padding:2px 6px;">${m.isCloudOnly ? 'Solo Cloud' : 'Offline 100%'}</span>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong style="color:#fff; font-size:0.9rem;">${m.name}</strong>
+              <span class="pill-badge" style="font-size:0.66rem; padding:2px 8px; min-height:22px;">${m.isCloudOnly ? 'Solo Cloud' : 'Offline'}</span>
             </div>
-            <p style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px;">${m.desc}</p>
-            <div style="font-size:0.74rem; color:var(--text-muted); font-family:var(--font-mono); margin-top:4px;">
-              Dimensione: ${m.size} · Requisito: ${m.ram}
+            <p style="font-size:0.78rem; color:var(--text-secondary); margin-top:4px; line-height:1.35;">${m.desc}</p>
+            <div style="font-size:0.7rem; color:var(--text-muted); font-family:var(--font-mono); margin-top:4px;">
+              ${m.size} · ${m.ram}
             </div>
           </div>
-          <button class="pill-badge" style="background:${isActive ? 'var(--eco-mint)' : (isDownloaded ? 'var(--gaibby-azure)' : 'rgba(255,255,255,0.1)')}; color:#fff;" onclick="window.gaibbyApp.toggleModel('${m.id}')">
+          <button class="pill-badge" style="flex-shrink:0; background:${isActive ? 'var(--eco-mint)' : (isDownloaded ? 'var(--gaibby-azure)' : 'rgba(255,255,255,0.1)')}; color:${isActive ? '#03132E' : '#fff'}; border-color:${isActive ? 'var(--eco-mint)' : 'rgba(100,190,255,0.35)'};" onclick="window.gaibbyApp.toggleModel('${m.id}')">
             ${isActive ? 'Attivo' : (isDownloaded ? 'Attiva' : 'Scarica')}
           </button>
         </div>
@@ -1721,27 +1830,146 @@
   // ========================================================
   // 12. INITIALIZATION & EXPOSED API
   // ========================================================
-  function setupEventHandlers() {
-    // Top bar modals
-    if (el.openSettingsBtn) el.openSettingsBtn.addEventListener('click', () => el.settingsModal.classList.add('open'));
-    if (el.closeSettingsBtn) el.closeSettingsBtn.addEventListener('click', () => el.settingsModal.classList.remove('open'));
-    if (el.avatarPickerTrigger) el.avatarPickerTrigger.addEventListener('click', () => el.settingsModal.classList.add('open'));
-    if (el.openModelsBtn) el.openModelsBtn.addEventListener('click', () => {
-      renderModelsCatalog();
-      el.modelsModal.classList.add('open');
+  function switchTab(tabName) {
+    const target = el.tabViews && el.tabViews[tabName] ? tabName : 'chat';
+    state.activeTab = target;
+
+    if (el.tabViews) {
+      Object.entries(el.tabViews).forEach(([key, view]) => {
+        if (view) view.classList.toggle('active', key === target);
+      });
+    }
+
+    if (el.bottomNav) {
+      el.bottomNav.querySelectorAll('.bottom-nav-item').forEach(btn => {
+        const isCurrent = btn.dataset.tab === target;
+        btn.classList.toggle('active', isCurrent);
+        btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
+      });
+    }
+
+    if (target === 'models') {
+      renderModelsCatalog(state.modelFilterCat, el.modelSearchInput ? el.modelSearchInput.value : '');
+    } else if (target === 'settings') {
+      drawHsvWheel();
+    } else if (target === 'chat') {
+      updateAllSpeedometers();
+    }
+  }
+
+  function updateEcoHabitsUi() {
+    const keys = ['dark', 'offline', 'compact', 'speedo'];
+    const count = keys.filter(k => Boolean(state.ecoHabits[k])).length;
+    const pct = `${count * 25}%`;
+    if (el.guideEcoPercent) el.guideEcoPercent.textContent = pct;
+    if (el.ecoProgressPercent) el.ecoProgressPercent.textContent = pct;
+    if (el.ecoHabitList) {
+      el.ecoHabitList.querySelectorAll('input[type="checkbox"][data-habit]').forEach(cb => {
+        cb.checked = Boolean(state.ecoHabits[cb.dataset.habit]);
+      });
+    }
+  }
+
+  function resetSpeedoPosition() {
+    if (!el.speedoDock) return;
+    el.speedoDock.style.left = '';
+    el.speedoDock.style.top = '';
+    el.speedoDock.style.right = '12px';
+    el.speedoDock.style.bottom = '10px';
+  }
+
+  function setSpeedoCollapsed(collapsed) {
+    state.speedoCollapsed = collapsed;
+    if (el.speedoDock) el.speedoDock.classList.toggle('collapsed', collapsed);
+    if (el.speedoCardBody) el.speedoCardBody.style.display = collapsed ? 'none' : 'block';
+    if (el.speedoMiniPill) el.speedoMiniPill.style.display = collapsed ? 'inline-flex' : 'none';
+    if (el.chatScrollArea) el.chatScrollArea.classList.toggle('speedo-collapsed', collapsed);
+    if (!collapsed) updateAllSpeedometers();
+  }
+
+  function initSpeedoDrag() {
+    if (!el.speedoDragHandle || !el.speedoDock || !el.chatStage) return;
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
+
+    el.speedoDragHandle.addEventListener('pointerdown', e => {
+      if (e.target && e.target.closest('button')) return;
+      dragging = true;
+      const stageRect = el.chatStage.getBoundingClientRect();
+      const dockRect = el.speedoDock.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = dockRect.left - stageRect.left;
+      origTop = dockRect.top - stageRect.top;
+      el.speedoDragHandle.setPointerCapture(e.pointerId);
     });
-    if (el.closeModelsBtn) el.closeModelsBtn.addEventListener('click', () => el.modelsModal.classList.remove('open'));
+
+    el.speedoDragHandle.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const stageRect = el.chatStage.getBoundingClientRect();
+      const dockRect = el.speedoDock.getBoundingClientRect();
+      const maxLeft = Math.max(8, stageRect.width - dockRect.width - 8);
+      const maxTop = Math.max(8, stageRect.height - dockRect.height - 8);
+      const nextLeft = Math.max(8, Math.min(maxLeft, origLeft + (e.clientX - startX)));
+      const nextTop = Math.max(8, Math.min(maxTop, origTop + (e.clientY - startY)));
+      el.speedoDock.style.right = 'auto';
+      el.speedoDock.style.bottom = 'auto';
+      el.speedoDock.style.left = `${nextLeft}px`;
+      el.speedoDock.style.top = `${nextTop}px`;
+    });
+
+    const endDrag = () => { dragging = false; };
+    el.speedoDragHandle.addEventListener('pointerup', endDrag);
+    el.speedoDragHandle.addEventListener('pointercancel', endDrag);
+  }
+
+  function initBatteryReader() {
+    if (typeof navigator !== 'undefined' && typeof navigator.getBattery === 'function') {
+      navigator.getBattery().then(battery => {
+        const sync = () => {
+          state.eco.batteryPercent = Math.round(battery.level * 100);
+          updateAllSpeedometers();
+        };
+        sync();
+        battery.addEventListener('levelchange', sync);
+      }).catch(() => {});
+    }
+  }
+
+  function setupEventHandlers() {
+    // Bottom Navigation Tabs (Chat, Modelli, Impostazioni, Guida)
+    if (el.bottomNav) {
+      el.bottomNav.querySelectorAll('.bottom-nav-item').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+    }
+
+    // Header actions
+    if (el.avatarPickerTrigger) el.avatarPickerTrigger.addEventListener('click', () => switchTab('settings'));
+    if (el.topNewChatBtn) el.topNewChatBtn.addEventListener('click', startNewChat);
+    if (el.guideIntroBtn) {
+      el.guideIntroBtn.addEventListener('click', () => {
+        if (el.introModal) {
+          showIntroScene(0);
+          el.introModal.classList.add('open');
+        }
+      });
+    }
 
     // Sidebar
     if (el.openSidebarBtn) el.openSidebarBtn.addEventListener('click', () => el.sidebarDrawer.classList.add('open'));
     if (el.closeSidebarBtn) el.closeSidebarBtn.addEventListener('click', () => el.sidebarDrawer.classList.remove('open'));
-    if (el.newChatBtn) {
-      el.newChatBtn.addEventListener('click', () => {
-        el.messagesList.innerHTML = '';
-        state.messages = [];
-        el.sidebarDrawer.classList.remove('open');
+    if (el.newChatBtn) el.newChatBtn.addEventListener('click', startNewChat);
+
+    // Close modal overlays when clicking the dark backdrop
+    document.querySelectorAll('.modal-overlay').forEach(overlay => {
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) overlay.classList.remove('open');
       });
-    }
+    });
 
     // Input actions
     if (el.chatInput) {
@@ -1813,7 +2041,85 @@
     if (el.generateStudioQuizBtn) {
       el.generateStudioQuizBtn.addEventListener('click', () => {
         el.studioModal.classList.remove('open');
+        switchTab('chat');
         generateStudioArtifact('quiz', el.studioTopicInput.value);
+      });
+    }
+    if (el.quickStudioSchemaBtn) {
+      el.quickStudioSchemaBtn.addEventListener('click', () => {
+        el.studioModal.classList.remove('open');
+        switchTab('chat');
+        generateStudioArtifact('schema', el.studioTopicInput.value || 'Mappa Concettuale');
+      });
+    }
+    if (el.quickStudioFlashcardsBtn) {
+      el.quickStudioFlashcardsBtn.addEventListener('click', () => {
+        el.studioModal.classList.remove('open');
+        switchTab('chat');
+        generateStudioArtifact('flashcards', el.studioTopicInput.value || 'Concetti Chiave');
+      });
+    }
+
+    // Studio difficulty & grading scale selectors
+    const diffBtns = [
+      { id: 'diffEasy', val: 'EASY' },
+      { id: 'diffMed', val: 'MEDIUM' },
+      { id: 'diffHard', val: 'HARD' }
+    ];
+    diffBtns.forEach(item => {
+      const btn = document.getElementById(item.id);
+      if (btn) {
+        btn.addEventListener('click', () => {
+          state.quizConfig.difficulty = item.val;
+          diffBtns.forEach(d => {
+            const b = document.getElementById(d.id);
+            if (b) b.classList.toggle('active', d.val === item.val);
+          });
+        });
+      }
+    });
+    const scaleDec = document.getElementById('scaleDec');
+    const scaleUni = document.getElementById('scaleUni');
+    if (scaleDec && scaleUni) {
+      scaleDec.addEventListener('click', () => {
+        state.quizConfig.gradingScale = 'DECIMAL';
+        scaleDec.classList.add('active');
+        scaleUni.classList.remove('active');
+      });
+      scaleUni.addEventListener('click', () => {
+        state.quizConfig.gradingScale = 'UNIVERSITY';
+        scaleUni.classList.add('active');
+        scaleDec.classList.remove('active');
+      });
+    }
+
+    // Models catalog search & category filters
+    if (el.modelSearchInput) {
+      el.modelSearchInput.addEventListener('input', () => {
+        renderModelsCatalog(state.modelFilterCat, el.modelSearchInput.value);
+      });
+    }
+    if (el.modelCategoryTabs) {
+      el.modelCategoryTabs.querySelectorAll('.mode-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          el.modelCategoryTabs.querySelectorAll('.mode-chip').forEach(c => c.classList.remove('active'));
+          chip.classList.add('active');
+          state.modelFilterCat = chip.dataset.cat || 'all';
+          renderModelsCatalog(state.modelFilterCat, el.modelSearchInput ? el.modelSearchInput.value : '');
+        });
+      });
+    }
+
+    // Guide eco habits checkboxes
+    if (el.ecoHabitList) {
+      el.ecoHabitList.addEventListener('change', e => {
+        const cb = e.target;
+        if (cb && cb.dataset && cb.dataset.habit) {
+          state.ecoHabits[cb.dataset.habit] = cb.checked;
+          localStorage.setItem(STORAGE_KEYS.ECO_HABITS, JSON.stringify(state.ecoHabits));
+          if (cb.dataset.habit === 'speedo') setSpeedoCollapsed(!cb.checked);
+          updateEcoHabitsUi();
+        }
       });
     }
 
@@ -1823,7 +2129,7 @@
         const val = e.target.value.trim() || 'GAIbby';
         state.assistantName = val;
         localStorage.setItem(STORAGE_KEYS.NAME, val);
-        el.headerAssistantName.textContent = val;
+        applyAssistantName(val);
       });
     }
 
@@ -1856,20 +2162,36 @@
     if (setLayRow) setLayRow.addEventListener('click', () => setSpeedoLayout('ROW'));
     if (setLayCol) setLayCol.addEventListener('click', () => setSpeedoLayout('COLUMN'));
 
-    if (el.cycleLayoutBtn) {
-      el.cycleLayoutBtn.addEventListener('click', () => {
-        const layouts = ['GRID_2X2', 'ROW', 'COLUMN'];
-        const next = layouts[(layouts.indexOf(state.speedoLayout) + 1) % layouts.length];
-        setSpeedoLayout(next);
+    if (el.cycleMetricBtn) {
+      el.cycleMetricBtn.addEventListener('click', () => {
+        const metrics = ['ALL', 'ENERGY', 'WATER', 'BATTERY', 'CO2'];
+        const next = metrics[(metrics.indexOf(state.speedoMetric) + 1) % metrics.length];
+        state.speedoMetric = next;
+        localStorage.setItem(STORAGE_KEYS.SPEEDO_METRIC, next);
+        applySpeedoMetricFilter();
+        updateAllSpeedometers();
       });
     }
 
-    if (el.cycleMetricBtn) {
-      el.cycleMetricBtn.addEventListener('click', () => {
-        const metrics = ['ALL', 'WATER', 'ENERGY', 'BATTERY', 'CO2'];
-        const next = metrics[(metrics.indexOf(state.speedoMetric) + 1) % metrics.length];
-        state.speedoMetric = next;
-        el.cycleMetricBtn.textContent = next;
+    if (el.toggleSpeedoBtn) {
+      el.toggleSpeedoBtn.addEventListener('click', () => setSpeedoCollapsed(true));
+    }
+    if (el.speedoMiniPill) {
+      el.speedoMiniPill.addEventListener('click', () => setSpeedoCollapsed(false));
+    }
+    if (el.expandSpeedoBtn) {
+      el.expandSpeedoBtn.addEventListener('click', () => {
+        state.speedoExpanded = !state.speedoExpanded;
+        if (el.speedoDock) el.speedoDock.classList.toggle('expanded', state.speedoExpanded);
+        resetSpeedoPosition();
+        updateAllSpeedometers();
+      });
+    }
+    if (el.resetSpeedoPosBtn) {
+      el.resetSpeedoPosBtn.addEventListener('click', () => {
+        resetSpeedoPosition();
+        setSpeedoCollapsed(false);
+        switchTab('chat');
       });
     }
 
@@ -1917,13 +2239,17 @@
   }
 
   function setSpeedoLayout(layout) {
-    state.speedoLayout = layout;
-    localStorage.setItem(STORAGE_KEYS.SPEEDO_LAYOUT, layout);
-    if (el.cycleLayoutBtn) el.cycleLayoutBtn.textContent = layout === 'GRID_2X2' ? '2×2' : (layout === 'ROW' ? 'Fila' : 'Colonna');
+    state.speedoLayout = layout === 'GRID_2X2' || layout === 'COLUMN' ? layout : 'ROW';
+    localStorage.setItem(STORAGE_KEYS.SPEEDO_LAYOUT, state.speedoLayout);
 
-    if (el.speedoGrid) {
-      el.speedoGrid.className = layout === 'GRID_2X2' ? 'speedo-grid-2x2' : (layout === 'ROW' ? 'speedo-grid-row' : 'speedo-grid-col');
-    }
+    const setLay2x2 = document.getElementById('setLay2x2');
+    const setLayRow = document.getElementById('setLayRow');
+    const setLayCol = document.getElementById('setLayCol');
+    if (setLayRow) setLayRow.classList.toggle('active', state.speedoLayout === 'ROW');
+    if (setLay2x2) setLay2x2.classList.toggle('active', state.speedoLayout === 'GRID_2X2');
+    if (setLayCol) setLayCol.classList.toggle('active', state.speedoLayout === 'COLUMN');
+
+    applySpeedoMetricFilter();
     updateAllSpeedometers();
   }
 
@@ -2089,14 +2415,25 @@
       }
       state.activeModelId = modelId;
       localStorage.setItem(STORAGE_KEYS.ACTIVE_MODEL, modelId);
-      renderModelsCatalog();
-      alert(`Modello ${modelId} attivato per l'esecuzione offline.`);
+      renderModelsCatalog(state.modelFilterCat, el.modelSearchInput ? el.modelSearchInput.value : '');
+      updateAllSpeedometers();
+      const model = AI_MODELS.find(m => m.id === modelId);
+      const modeLabel = model && model.isCloudOnly ? 'cloud' : 'offline';
+      alert(`Modello ${model ? model.name : modelId} attivato (${modeLabel}).`);
     }
   };
 
   // Boot
   window.addEventListener('DOMContentLoaded', () => {
     initDomElements();
+    applyAssistantName(state.assistantName);
+    if (el.assistantNameInput) el.assistantNameInput.value = state.assistantName;
+    document.documentElement.style.setProperty('--font-scale', (state.fontScale / 100).toString());
+    if (el.fontScaleSlider) el.fontScaleSlider.value = state.fontScale;
+    if (el.fontScaleLabel) el.fontScaleLabel.textContent = `${state.fontScale}%`;
+    if (el.silenceTimerSlider) el.silenceTimerSlider.value = Math.round(state.silenceTimerMs / 10);
+    if (el.silenceTimerLabel) el.silenceTimerLabel.textContent = `${(state.silenceTimerMs / 1000).toFixed(2)} sec`;
+
     startAmbientBackdrop();
     renderLogoTemplatesGallery();
     initHsvWheelEvents();
@@ -2105,8 +2442,13 @@
     initIntroEvents();
     initLiveVoice();
     setupEventHandlers();
+    initSpeedoDrag();
+    updateEcoHabitsUi();
     setSpeedoLayout(state.speedoLayout);
-    updateAllSpeedometers();
+    setSpeedoCollapsed(state.ecoHabits.speedo === false);
+    updateHeroVisibility();
+    renderModelsCatalog();
+    initBatteryReader();
     initServiceWorker();
   });
 })();

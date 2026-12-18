@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>GAIbby - Assistente AI Ecologico PWA</title>
-  
+  <title>GAIbby - Assistente AI Ecologico</title>
+
   <!-- PWA Meta Tags -->
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#04112E">
@@ -19,479 +19,673 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <!-- Ambient Animated Ocean Canvas (GaibbyOceanBackdrop) -->
+  <!-- Full-Viewport Ambient Animated Ocean Canvas -->
   <canvas id="ambientCanvas"></canvas>
 
+  <!-- Centered Mobile-Proportioned App Shell (max-width: 480px on desktop) -->
   <div id="appRoot">
-    <!-- Top App Bar -->
-    <header class="top-bar">
-      <div class="top-bar-left">
-        <button class="icon-btn" id="openSidebarBtn" aria-label="Menu sessioni" title="Menu">
-          <svg viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>
-        </button>
-        <div class="brand-avatar-btn" id="avatarPickerTrigger" title="Personalizza logo e colori">
-          <img class="brand-avatar-img" id="headerAvatarImg" src="./icons/gaibby_logo_blue.png" alt="GAIbby Avatar">
+    <div class="app-views">
+
+      <!-- ========================================================
+           TAB 1: CHAT (Default)
+      ======================================================== -->
+      <section class="tab-view active" id="tabChat" role="tabpanel" aria-label="Chat">
+        <!-- Top App Bar (Session menu, logo, name/status, +, Intro pill) -->
+        <header class="top-bar">
+          <div class="top-bar-left">
+            <button class="top-ghost-btn" id="openSidebarBtn" aria-label="Menu sessioni" title="Sessioni chat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3.5"/>
+                <line x1="9" y1="4" x2="9" y2="20"/>
+                <line x1="5.5" y1="9" x2="7" y2="9"/>
+                <line x1="5.5" y1="12" x2="7" y2="12"/>
+                <line x1="5.5" y1="15" x2="7" y2="15"/>
+              </svg>
+            </button>
+            <button class="brand-avatar-btn" id="avatarPickerTrigger" title="Personalizza logo e colori" aria-label="Personalizza logo e colori">
+              <img class="brand-avatar-img" id="headerAvatarImg" src="./icons/gaibby_logo_blue.png" alt="GAIbby">
+            </button>
+            <div class="title-container">
+              <h1 class="app-name" id="headerAssistantName">GAIbby</h1>
+              <div class="status-indicator" id="headerStatusIndicator">
+                <svg class="status-phone-icon" id="headerStatusIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="6" y="2" width="12" height="20" rx="2.5"/>
+                  <line x1="12" y1="18" x2="12.01" y2="18"/>
+                </svg>
+                <span id="headerStatusText">Solo Offline</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="top-bar-right">
+            <button class="top-ghost-btn" id="topNewChatBtn" aria-label="Nuova chat" title="Nuova chat">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </button>
+            <button class="intro-cta-pill" id="openIntroBtn" title="Avvia Tour Intro">
+              <svg class="intro-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6.5 4.5-6.5 4.5z"/>
+              </svg>
+              <span>Intro</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Chat Stage (scrollable ocean area + floating compact eco widget) -->
+        <div class="chat-stage" id="chatStage">
+          <main class="chat-scroll-area" id="chatScrollArea">
+            <!-- Free-floating Empty State directly on the ocean canvas (NO dark card) -->
+            <div class="hero-empty" id="welcomeHeroCard">
+              <div class="hero-logo-wrap" id="heroLogoWrap">
+                <img class="hero-logo" id="heroLogoImg" src="./icons/gaibby_logo_blue.png" alt="GAIbby">
+              </div>
+              <h2 class="hero-title" id="heroTitle">Ciao, sono GAIbby</h2>
+              <p class="hero-desc" id="heroDesc">
+                Uso prima il tuo telefono (Chat + Immagini) per consumare 0 ml d'acqua. Tocca '+' per allegare fino a 15 foto, video o file.
+              </p>
+            </div>
+
+            <!-- Chat messages injected here -->
+            <div id="messagesList" class="messages-list"></div>
+          </main>
+
+          <!-- Compact Floating Eco Speedometers Widget (matching EcoSpeedometerOverlay.kt) -->
+          <aside class="speedometer-floating" id="speedoDock" aria-label="Tachimetri ecologici">
+            <div class="speedo-card-body" id="speedoCardBody">
+              <div class="speedo-header" id="speedoDragHandle">
+                <div class="speedo-tag" id="speedoTag">
+                  <svg class="speedo-grip-icon" viewBox="0 0 12 18" fill="currentColor" aria-hidden="true">
+                    <circle cx="3" cy="3" r="1.4"/><circle cx="9" cy="3" r="1.4"/>
+                    <circle cx="3" cy="9" r="1.4"/><circle cx="9" cy="9" r="1.4"/>
+                    <circle cx="3" cy="15" r="1.4"/><circle cx="9" cy="15" r="1.4"/>
+                  </svg>
+                  <span id="speedoSourceText">LOCALE</span>
+                </div>
+                <button class="speedo-scope-pill" id="cycleMetricBtn" title="Filtra quadranti">Tutto</button>
+              </div>
+
+              <!-- 4 Compact Analog Gauges Side by Side -->
+              <div class="speedo-grid-row" id="speedoGrid">
+                <div class="gauge-canvas-item" id="gaugeItemEnergy">
+                  <canvas id="gaugeEnergyCanvas" width="180" height="145"></canvas>
+                  <span class="gauge-label gauge-label-energy">Energia</span>
+                </div>
+                <div class="gauge-canvas-item" id="gaugeItemWater">
+                  <canvas id="gaugeWaterCanvas" width="180" height="145"></canvas>
+                  <span class="gauge-label gauge-label-water">Acqua</span>
+                </div>
+                <div class="gauge-canvas-item" id="gaugeItemBattery">
+                  <canvas id="gaugeBatteryCanvas" width="180" height="145"></canvas>
+                  <span class="gauge-label gauge-label-battery">Batteria</span>
+                </div>
+                <div class="gauge-canvas-item" id="gaugeItemCo2">
+                  <canvas id="gaugeCo2Canvas" width="180" height="145"></canvas>
+                  <span class="gauge-label gauge-label-co2">CO₂ risparmiata</span>
+                </div>
+              </div>
+
+              <div class="speedo-footer">
+                <span class="speedo-delta-text" id="savingsBannerText">Risparmiati offline: 0,0 ml · 0,00 Wh vs Cloud · 0,00 g CO₂</span>
+                <button class="speedo-expand-btn" id="expandSpeedoBtn" aria-label="Espandi tachimetri" title="Espandi o ridimensiona">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="15 4 20 4 20 9"/>
+                    <polyline points="9 20 4 20 4 15"/>
+                    <line x1="20" y1="4" x2="14" y2="10"/>
+                    <line x1="4" y1="20" x2="10" y2="14"/>
+                  </svg>
+                </button>
+              </div>
+
+              <div class="speedo-collapse-row">
+                <button class="speedo-collapse-handle" id="toggleSpeedoBtn" aria-label="Riduci tachimetri" title="Riduci">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="6 9 12 15 18 9"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Minimized floating pill -->
+            <button class="speedo-mini-pill" id="speedoMiniPill" style="display:none;" aria-label="Mostra tachimetri ecologici">
+              <span class="speedo-mini-dot"></span>
+              <span id="speedoMiniText">LOCALE · 0,0 ml</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="18 15 12 9 6 15"/>
+              </svg>
+            </button>
+          </aside>
         </div>
-        <div class="title-container">
-          <h1 class="app-name" id="headerAssistantName">GAIbby</h1>
-          <div class="status-indicator" id="headerStatusIndicator">
-            <span class="status-dot-pulse"></span>
-            <span id="headerStatusText">Offline-Ready (0.0 ml)</span>
+
+        <!-- Bottom Dock: Pending Attachments + Mode Chips (directly above input) + Input Bar -->
+        <footer class="bottom-dock">
+          <div id="pendingAttachmentsBar" class="pending-attachments-bar" style="display:none;"></div>
+
+          <nav class="modes-strip" id="modesStrip" aria-label="Modalità assistente">
+            <button class="mode-chip active" data-mode="default">
+              <svg class="mode-chip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span>Default</span>
+            </button>
+            <button class="mode-chip" data-mode="studio" id="studioModeChip">
+              <svg class="mode-chip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 10l-10-5-10 5 10 5 10-5z"/>
+                <path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/>
+              </svg>
+              <span>Studio</span>
+            </button>
+            <button class="mode-chip" data-mode="creative">
+              <svg class="mode-chip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3z"/>
+                <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7"/>
+              </svg>
+              <span>Creativa</span>
+            </button>
+            <button class="mode-chip" data-mode="fast">
+              <svg class="mode-chip-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/>
+              </svg>
+              <span>Rapida</span>
+            </button>
+            <button class="mode-chip" data-mode="coding">
+              <svg class="mode-chip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="16 18 22 12 16 6"/>
+                <polyline points="8 6 2 12 8 18"/>
+              </svg>
+              <span>Codice</span>
+            </button>
+            <button class="mode-chip" data-mode="debate">
+              <svg class="mode-chip-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="3" x2="12" y2="21"/>
+                <path d="M4 7h16"/>
+                <path d="M6 7l-2.5 6h5L6 7z"/>
+                <path d="M18 7l-2.5 6h5L18 7z"/>
+              </svg>
+              <span>Dibattito</span>
+            </button>
+          </nav>
+
+          <div class="input-row">
+            <button class="attach-circle-btn attach-btn-wrap" id="attachBtn" title="Allega fino a 15 foto, video o file" aria-label="Allega file">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+              <span class="attach-count-badge" id="attachCountBadge" style="display:none;">0</span>
+            </button>
+            <input type="file" id="fileInput" accept="image/*,video/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js,.py" multiple style="display:none">
+
+            <input type="text" class="chat-input" id="chatInput" placeholder="Scrivi a GAIbby..." autocomplete="off">
+
+            <!-- Dynamic Live Waveform / Send Button -->
+            <button class="send-btn" id="actionBtn" title="GAIbby Live o Invia" aria-label="Parla o invia">
+              <svg id="actionIconLive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true">
+                <line x1="4" y1="10" x2="4" y2="14"/>
+                <line x1="8" y1="7" x2="8" y2="17"/>
+                <line x1="12" y1="4" x2="12" y2="20"/>
+                <line x1="16" y1="7" x2="16" y2="17"/>
+                <line x1="20" y1="10" x2="20" y2="14"/>
+              </svg>
+              <svg id="actionIconSend" viewBox="0 0 24 24" fill="currentColor" style="display:none;" aria-hidden="true">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+              </svg>
+            </button>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ========================================================
+           TAB 2: MODELLI AI
+      ======================================================== -->
+      <section class="tab-view" id="tabModels" role="tabpanel" aria-label="Modelli">
+        <header class="top-bar tab-top-bar">
+          <div class="top-bar-left">
+            <h2 class="tab-screen-title">Modelli</h2>
+          </div>
+          <div class="top-bar-right">
+            <span class="tab-count-pill" id="modelsCountBadge">Offline</span>
+          </div>
+        </header>
+        <div class="tab-scroll-body">
+          <input type="text" class="chat-input tab-search-input" id="modelSearchInput" placeholder="Cerca Llama, Gemma, Qwen, StarCoder...">
+          <div class="modes-strip tab-filter-strip" id="modelCategoryTabs">
+            <button class="mode-chip active" data-cat="all">Tutti</button>
+            <button class="mode-chip" data-cat="chat">Chat &amp; Logica</button>
+            <button class="mode-chip" data-cat="coding">Codice</button>
+            <button class="mode-chip" data-cat="vision">Vision / OCR</button>
+            <button class="mode-chip" data-cat="audio">Voce &amp; Audio</button>
+            <button class="mode-chip" data-cat="image">Immagini</button>
+          </div>
+          <div id="modelsListContainer" class="models-list-container"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================
+           TAB 3: IMPOSTAZIONI & PERSONALIZZAZIONE
+      ======================================================== -->
+      <section class="tab-view" id="tabSettings" role="tabpanel" aria-label="Impostazioni">
+        <header class="top-bar tab-top-bar">
+          <div class="top-bar-left">
+            <h2 class="tab-screen-title">Impostazioni</h2>
+          </div>
+        </header>
+        <div class="tab-scroll-body">
+          <div class="settings-card">
+            <h3 class="settings-section-title">Personalizzazione</h3>
+
+            <div class="slider-group">
+              <label for="assistantNameInput" class="settings-label">Nome Assistente</label>
+              <input type="text" class="chat-input tab-search-input" id="assistantNameInput" value="GAIbby">
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-labels">
+                <span class="settings-label">Loghi ufficiali (9 varianti + Arcobaleno + Custom)</span>
+              </div>
+              <div class="logo-template-gallery" id="logoGallery"></div>
+            </div>
+
+            <div class="color-wheel-box">
+              <label class="settings-label">Ruota colori &amp; sfumatura (HSV)</label>
+              <canvas id="hsvWheelCanvas" width="200" height="200"></canvas>
+
+              <div class="slider-group">
+                <div class="slider-labels">
+                  <span>Luminosità</span>
+                  <span id="hsvHexValue" style="font-family:var(--font-mono); font-weight:700;">#00C2FF</span>
+                </div>
+                <input type="range" class="range-input" id="hsvBrightnessSlider" min="0" max="100" value="95">
+              </div>
+
+              <div class="quick-swatches" id="quickSwatches"></div>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3 class="settings-section-title">Voce &amp; Leggibilità</h3>
+
+            <div class="slider-group">
+              <div class="slider-labels">
+                <span class="settings-label">Timer attesa silenzio GAIbby Live</span>
+                <span id="silenceTimerLabel" style="font-family:var(--font-mono); font-weight:700; color:var(--gaibby-cyan);">3.00 sec</span>
+              </div>
+              <input type="range" class="range-input" id="silenceTimerSlider" min="1" max="1000" value="300">
+              <span class="settings-hint">Tempo di silenzio prima dell'invio vocale automatico (0.01s - 10s).</span>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-labels">
+                <span class="settings-label">Dimensione testo</span>
+                <span id="fontScaleLabel" style="font-family:var(--font-mono);">100%</span>
+              </div>
+              <input type="range" class="range-input" id="fontScaleSlider" min="80" max="130" value="100">
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <h3 class="settings-section-title">Eco-Tachimetro in chat</h3>
+            <div class="slider-group">
+              <label class="settings-label">Disposizione quadranti</label>
+              <div class="segmented-row">
+                <button class="speedo-pill-btn active" id="setLayRow">Fila (4)</button>
+                <button class="speedo-pill-btn" id="setLay2x2">2×2</button>
+                <button class="speedo-pill-btn" id="setLayCol">Colonna</button>
+              </div>
+            </div>
+            <div class="segmented-row" style="margin-top:4px;">
+              <button class="speedo-pill-btn" id="resetSpeedoPosBtn">Ripristina posizione tachimetro</button>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="top-bar-right">
-        <button class="pill-badge" id="openIntroBtn" title="Guida interattiva">
-          <svg style="width:14px;height:14px;fill:currentColor" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg>
-          <span>Tour Intro</span>
-        </button>
-        <button class="icon-btn" id="openModelsBtn" aria-label="Catalogo Modelli AI" title="Modelli AI">
-          <svg viewBox="0 0 24 24"><path d="M12 3L2 12h3v8h6v-6h2v6h6v-8h3L12 3zm0 2.84L18 11v7h-2v-6H8v6H6v-7l6-5.16z"/></svg>
-        </button>
-        <button class="icon-btn" id="openSettingsBtn" aria-label="Impostazioni" title="Impostazioni">
-          <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
-        </button>
-      </div>
-    </header>
+      <!-- ========================================================
+           TAB 4: GUIDA & ECO 100%
+      ======================================================== -->
+      <section class="tab-view" id="tabGuide" role="tabpanel" aria-label="Guida">
+        <header class="top-bar tab-top-bar">
+          <div class="top-bar-left">
+            <h2 class="tab-screen-title">Guida</h2>
+          </div>
+          <div class="top-bar-right">
+            <button class="intro-cta-pill" id="guideIntroBtn" title="Avvia Tour Intro">
+              <svg class="intro-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6.5 4.5-6.5 4.5z"/>
+              </svg>
+              <span>Intro</span>
+            </button>
+          </div>
+        </header>
+        <div class="tab-scroll-body">
+          <div class="eco-habits-card">
+            <div class="eco-habits-head">
+              <div>
+                <h3 class="eco-habits-title">Distintivo Eco</h3>
+                <p class="eco-habits-sub">Attiva le 4 abitudini sostenibili per raggiungere il 100%.</p>
+              </div>
+              <span class="eco-habits-badge" id="guideEcoPercent">100%</span>
+            </div>
+            <div class="eco-habit-list" id="ecoHabitList">
+              <label class="eco-habit-row">
+                <input type="checkbox" data-habit="dark" checked>
+                <span>Tema scuro OLED per ridurre il consumo della batteria</span>
+              </label>
+              <label class="eco-habit-row">
+                <input type="checkbox" data-habit="offline" checked>
+                <span>Priorità Solo Offline (0 ml d'acqua nei data center)</span>
+              </label>
+              <label class="eco-habit-row">
+                <input type="checkbox" data-habit="compact" checked>
+                <span>Usa modelli compatti &lt; 1,5 GB per chat quotidiane</span>
+              </label>
+              <label class="eco-habit-row">
+                <input type="checkbox" data-habit="speedo" checked>
+                <span>Tieni attivi i Tachimetri Eco in chat</span>
+              </label>
+            </div>
+          </div>
 
-    <!-- Mode Chips Strip -->
-    <nav class="modes-strip" id="modesStrip">
-      <button class="mode-chip active" data-mode="default">
-        <span>✨</span><span>Default</span>
+          <div class="guide-section-card">
+            <h4>1. Come si calcolano i consumi e il confronto Cloud/Offline</h4>
+            <ul>
+              <li>Le richieste Offline consumano 0 ml d'acqua nei data center. L'energia locale è stimata in base alla sessione e la batteria viene letta dal dispositivo quando supportata.</li>
+              <li>Le richieste Cloud stimano circa 0,30 Wh base più 0,0008 Wh per token, moltiplicati per 2,2 ml/Wh di acqua di raffreddamento.</li>
+              <li>Il riquadro Eco mostra in diretta quanto risparmi rispetto al Cloud in acqua, energia (Wh) e CO₂.</li>
+            </ul>
+          </div>
+
+          <div class="guide-section-card">
+            <h4>2. Modelli Chat, Immagini e allegati (fino a 15)</h4>
+            <ul>
+              <li>Nella scheda Modelli puoi scaricare e attivare modelli offline per chat, codice, voce, visione e grafica SVG.</li>
+              <li>Tocca il pulsante '+' nella barra di chat per allegare fino a 15 foto, video o documenti nello stesso messaggio.</li>
+              <li>Ogni immagine, verifica, schema, flashcard, codice o risposta può essere scaricata sul dispositivo.</li>
+            </ul>
+          </div>
+
+          <div class="guide-section-card">
+            <h4>3. GAIbby Live e modalità di risposta</h4>
+            <ul>
+              <li>Scegli la modalità (Default, Studio, Creativa, Rapida, Codice, Dibattito) direttamente dalle chip sopra la casella di testo.</li>
+              <li>Quando la casella è vuota il tasto a destra apre GAIbby Live per parlare a voce; appena scrivi diventa il tasto Invia.</li>
+            </ul>
+          </div>
+
+          <div class="guide-section-card">
+            <h4>4. Eco-Tachimetro flottante</h4>
+            <ul>
+              <li>Trascina il riquadro dalla barra superiore per spostarlo dove preferisci nella schermata chat.</li>
+              <li>Tocca "Tutto" per filtrare una singola metrica, il pulsante con le frecce per espanderlo o la freccia in basso per ridurlo a pillola.</li>
+            </ul>
+          </div>
+
+          <div class="guide-section-card">
+            <h4>5. Backup locale e privacy</h4>
+            <ul>
+              <li>Apri il menu sessioni in alto a sinistra per esportare o ripristinare un backup JSON con chat, modelli selezionati e personalizzazioni.</li>
+              <li>Gli aggiornamenti della PWA preservano sempre le tue chat, i colori e i modelli salvati nel browser.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ========================================================
+         FIXED BOTTOM NAVIGATION BAR (4 Tabs)
+    ======================================================== -->
+    <nav class="bottom-nav" id="bottomNav" role="tablist" aria-label="Navigazione principale">
+      <button class="bottom-nav-item active" id="navChatBtn" data-tab="chat" role="tab" aria-selected="true">
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Chat</span>
       </button>
-      <button class="mode-chip" data-mode="studio" id="studioModeChip">
-        <span>📚</span><span>Studio (Verifiche &amp; Schemi)</span>
+      <button class="bottom-nav-item" id="navModelsBtn" data-tab="models" role="tab" aria-selected="false">
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="7" y="7" width="10" height="10" rx="1.5"/>
+            <rect x="10" y="10" width="4" height="4" fill="currentColor" stroke="none"/>
+            <line x1="9" y1="3" x2="9" y2="7"/><line x1="12" y1="3" x2="12" y2="7"/><line x1="15" y1="3" x2="15" y2="7"/>
+            <line x1="9" y1="17" x2="9" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="15" y1="17" x2="15" y2="21"/>
+            <line x1="3" y1="9" x2="7" y2="9"/><line x1="3" y1="12" x2="7" y2="12"/><line x1="3" y1="15" x2="7" y2="15"/>
+            <line x1="17" y1="9" x2="21" y2="9"/><line x1="17" y1="12" x2="21" y2="12"/><line x1="17" y1="15" x2="21" y2="15"/>
+          </svg>
+        </span>
+        <span class="nav-label">Modelli</span>
       </button>
-      <button class="mode-chip" data-mode="creative">
-        <span>🎨</span><span>Modalità Creativa</span>
+      <button class="bottom-nav-item" id="navSettingsBtn" data-tab="settings" role="tab" aria-selected="false">
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09c-.74-.02-1.25.4-1.51 1z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Impostazioni</span>
       </button>
-      <button class="mode-chip" data-mode="fast">
-        <span>⚡</span><span>Modalità Rapida</span>
-      </button>
-      <button class="mode-chip" data-mode="coding">
-        <span>💻</span><span>Codice / Sandbox</span>
-      </button>
-      <button class="mode-chip" data-mode="debate">
-        <span>⚖️</span><span>Dibattito</span>
+      <button class="bottom-nav-item" id="navGuideBtn" data-tab="guide" role="tab" aria-selected="false">
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"/>
+            <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+        </span>
+        <span class="nav-label">Guida</span>
       </button>
     </nav>
 
-    <!-- Eco Speedometers Dock (Automotive Analog Dials matching EcoSpeedometerOverlay.kt) -->
-    <section class="speedometer-dock" id="speedoDock">
-      <div class="speedo-header">
-        <div class="speedo-tag" id="speedoTag">
-          <span>🌿</span>
-          <span id="speedoSourceText">AI LOCALE ON-DEVICE</span>
-        </div>
-        <div class="speedo-controls">
-          <button class="speedo-pill-btn" id="cycleMetricBtn" title="Cambia visualizzazione">TUTTI</button>
-          <button class="speedo-pill-btn" id="cycleLayoutBtn" title="Disposizione: 2x2, Riga, Colonna">2×2</button>
-          <button class="speedo-pill-btn" id="toggleSpeedoBtn" title="Riduci tachimetro">▲</button>
-        </div>
-      </div>
+    <!-- ========================================================
+         OVERLAYS (Contained inside the centered app shell)
+    ======================================================== -->
 
-      <!-- 4 Analog Canvases for the 4 Gauges -->
-      <div class="speedo-grid-2x2" id="speedoGrid">
-        <div class="gauge-canvas-item" id="gaugeItemEnergy">
-          <canvas id="gaugeEnergyCanvas" width="240" height="200"></canvas>
-        </div>
-        <div class="gauge-canvas-item" id="gaugeItemWater">
-          <canvas id="gaugeWaterCanvas" width="240" height="200"></canvas>
-        </div>
-        <div class="gauge-canvas-item" id="gaugeItemBattery">
-          <canvas id="gaugeBatteryCanvas" width="240" height="200"></canvas>
-        </div>
-        <div class="gauge-canvas-item" id="gaugeItemCo2">
-          <canvas id="gaugeCo2Canvas" width="240" height="200"></canvas>
-        </div>
-      </div>
-
-      <div class="speedo-delta-banner" id="speedoDeltaBanner">
-        <span id="savingsBannerText">Risparmio stimato: 0.00 ml acqua · 0.000 Wh energia · -0.00 g CO₂</span>
-      </div>
-    </section>
-
-    <!-- Chat Messages Scroll Area -->
-    <main class="chat-scroll-area" id="chatScrollArea">
-      <!-- Welcome Hero Card -->
-      <div class="hero-card" id="welcomeHeroCard">
-        <img class="hero-logo" id="heroLogoImg" src="./icons/gaibby_logo_blue.png" alt="GAIbby">
-        <h2 class="hero-title" id="heroTitle">Ciao! Sono GAIbby</h2>
-        <p class="hero-desc" id="heroDesc">
-          La tua AI ecologica e offline. Risparmia fino a <strong>500 ml di acqua</strong> e abbatti i consumi energetici per ogni sessione eseguita direttamente sul tuo dispositivo.
-        </p>
-        <div class="hero-actions">
-          <button class="hero-action-chip" onclick="window.gaibbyApp.startStudioQuiz()">
-            <span>📝</span><span>Genera una Verifica</span>
-          </button>
-          <button class="hero-action-chip" onclick="window.gaibbyApp.startStudioSchema()">
-            <span>🧭</span><span>Crea uno Schema</span>
-          </button>
-          <button class="hero-action-chip" onclick="window.gaibbyApp.startStudioFlashcards()">
-            <span>🃏</span><span>Flashcard di Ripasso</span>
-          </button>
-          <button class="hero-action-chip" onclick="window.gaibbyApp.openLiveScreen()">
-            <span>🎙️</span><span>Parla a voce (Live)</span>
+    <!-- Tour Intro Modal (8 Scenes) -->
+    <div class="modal-overlay" id="introModal">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="pill-badge" id="introStepBadge">1 / 8</span>
+            <h3 class="modal-title" id="introSceneTag">BENVENUTO</h3>
+          </div>
+          <button class="icon-btn" id="closeIntroBtn" aria-label="Chiudi Tour">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
           </button>
         </div>
-      </div>
-
-      <!-- Messages list injected here -->
-      <div id="messagesList" style="display:flex; flex-direction:column; gap:12px; width:100%;"></div>
-    </main>
-
-    <!-- Bottom Message Input Bar -->
-    <footer class="bottom-bar">
-      <div id="pendingAttachmentsBar" class="pending-attachments-bar" style="display:none;"></div>
-      <div class="input-row">
-        <button class="icon-btn attach-btn-wrap" id="attachBtn" title="Allega fino a 15 foto, video o file" aria-label="Allega">
-          <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-          <span class="attach-count-badge" id="attachCountBadge" style="display:none;">0</span>
-        </button>
-        <input type="file" id="fileInput" accept="image/*,video/*,.pdf,.txt,.md,.csv,.json,.html,.css,.js,.py" multiple style="display:none">
-
-        <input type="text" class="chat-input" id="chatInput" placeholder="Chiedi a GAIbby o allega fino a 15 file..." autocomplete="off">
-
-        <!-- Dynamic Send / Live Switcher Button -->
-        <button class="send-btn" id="actionBtn" title="Invia o Parla a voce" aria-label="Azione">
-          <!-- Live Icon when input empty, Send Plane when typing -->
-          <svg id="actionIconLive" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-          <svg id="actionIconSend" viewBox="0 0 24 24" style="display:none;"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-        </button>
-      </div>
-    </footer>
-  </div>
-
-  <!-- ========================================================
-       MODAL 1: SETTINGS & PERSONALIZATION (HSV Color Wheel + 9 Logos)
-  ======================================================== -->
-  <div class="modal-overlay" id="settingsModal">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3 class="modal-title">Personalizzazione &amp; Impostazioni</h3>
-        <button class="icon-btn" id="closeSettingsBtn" aria-label="Chiudi">
-          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <!-- Assistant Rename -->
-        <div class="slider-group">
-          <label style="font-weight:600; font-size:0.85rem;">Nome Assistente</label>
-          <input type="text" class="chat-input" id="assistantNameInput" value="GAIbby" style="padding:8px 12px; min-height:40px;">
-        </div>
-
-        <!-- 11 Logo Templates Gallery -->
-        <div class="slider-group">
-          <div class="slider-labels">
-            <span style="font-weight:600;">Modelli Logo Ufficiali (9 Varianti + Arcobaleno + Custom)</span>
-          </div>
-          <div class="logo-template-gallery" id="logoGallery">
-            <!-- Dynamically populated with all 11 options -->
+        <div class="modal-body" style="align-items:center; text-align:center; padding:22px 18px;">
+          <img id="introSceneAvatar" src="./icons/gaibby_logo_blue.png" alt="Intro Logo" class="intro-scene-avatar">
+          <h2 id="introSceneTitle" style="font-family:var(--font-display); font-size:1.3rem; color:#fff;">GAIbby, la tua AI ecologica</h2>
+          <p id="introSceneCaption" style="font-size:0.9rem; color:var(--text-secondary); line-height:1.5;">Zero acqua nei data center offline, privacy sul dispositivo e aiuto immediato.</p>
+          <div id="introNarrationBox" style="font-size:0.84rem; background:rgba(0,0,0,0.3); border-left:3px solid var(--gaibby-cyan); padding:10px 14px; border-radius:8px; text-align:left; color:#E2E8F0; width:100%;">
+            Ciao, benvenuto in GAIbby! L'assistente intelligente nato per proteggere il pianeta, risparmiare acqua ed energia, e lavorare anche offline direttamente sul tuo dispositivo.
           </div>
         </div>
-
-        <!-- Interactive HSV Color Wheel Canvas -->
-        <div class="color-wheel-box">
-          <label style="font-weight:600; font-size:0.85rem;">Ruota Colori &amp; Sfumatura (HSV)</label>
-          <canvas id="hsvWheelCanvas" width="200" height="200"></canvas>
-
-          <div class="slider-group" style="width:100%;">
-            <div class="slider-labels">
-              <span>Luminosità</span>
-              <span id="hsvHexValue" style="font-family:var(--font-mono); font-weight:700;">#00C2FF</span>
-            </div>
-            <input type="range" class="range-input" id="hsvBrightnessSlider" min="0" max="100" value="95">
-          </div>
-
-          <div class="quick-swatches" id="quickSwatches">
-            <!-- Quick swatches injected by JS -->
-          </div>
-        </div>
-
-        <!-- Voice Silence Timer Countdown Slider (0.01s - 10s) -->
-        <div class="slider-group">
-          <div class="slider-labels">
-            <span style="font-weight:600;">Timer Attesa Silenzio Voce Live</span>
-            <span id="silenceTimerLabel" style="font-family:var(--font-mono); font-weight:700; color:var(--gaibby-cyan);">3.00 sec</span>
-          </div>
-          <input type="range" class="range-input" id="silenceTimerSlider" min="1" max="1000" value="300">
-          <span style="font-size:0.75rem; color:var(--text-muted);">Tempo di silenzio prima dell'invio automatico vocale (regolabile da 0.01s a 10s).</span>
-        </div>
-
-        <!-- Font Scale Slider -->
-        <div class="slider-group">
-          <div class="slider-labels">
-            <span style="font-weight:600;">Dimensione Testo</span>
-            <span id="fontScaleLabel" style="font-family:var(--font-mono);">100%</span>
-          </div>
-          <input type="range" class="range-input" id="fontScaleSlider" min="80" max="130" value="100">
-        </div>
-
-        <!-- Speedometer Layout Selector -->
-        <div class="slider-group">
-          <label style="font-weight:600; font-size:0.85rem;">Disposizione Tachimetri</label>
-          <div style="display:flex; gap:8px;">
-            <button class="speedo-pill-btn" style="flex:1; padding:8px;" id="setLay2x2">2×2 Quadranti</button>
-            <button class="speedo-pill-btn" style="flex:1; padding:8px;" id="setLayRow">Fila Orizzontale</button>
-            <button class="speedo-pill-btn" style="flex:1; padding:8px;" id="setLayCol">Fila Verticale</button>
+        <div class="modal-header" style="justify-content:space-between; border-top:1px solid var(--border-subtle); border-bottom:none;">
+          <button class="icon-btn" id="introTtsBtn" title="Voce Narrante TTS" aria-label="Voce narrante">
+            <svg id="ttsOnIcon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+          </button>
+          <div style="display:flex; gap:10px;">
+            <button class="pill-badge" id="introPrevBtn">Indietro</button>
+            <button class="pill-badge" id="introNextBtn" style="background:var(--gaibby-cobalt); color:#fff; border-color:var(--gaibby-cyan);">Avanti</button>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- ========================================================
-       MODAL 2: TOUR INTRO (8 Scenes from GaibbyIntroScreen.kt)
-  ======================================================== -->
-  <div class="modal-overlay" id="introModal">
-    <div class="modal-sheet" style="max-width:540px;">
-      <div class="modal-header">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <span class="pill-badge" id="introStepBadge">1 / 8</span>
-          <h3 class="modal-title" id="introSceneTag">BENVENUTO</h3>
+    <!-- Studio Configuration Sheet -->
+    <div class="modal-overlay" id="studioModal">
+      <div class="modal-sheet">
+        <div class="modal-header">
+          <h3 class="modal-title">Modalità Studio</h3>
+          <button class="icon-btn" id="closeStudioBtn" aria-label="Chiudi">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
         </div>
-        <button class="icon-btn" id="closeIntroBtn" aria-label="Chiudi Tour">
-          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </button>
-      </div>
-      <div class="modal-body" style="align-items:center; text-align:center; padding:24px 20px;">
-        <img id="introSceneAvatar" src="./icons/gaibby_logo_blue.png" alt="Intro Logo" style="width:72px; height:72px; border-radius:50%; box-shadow:0 0 20px rgba(0,194,255,0.4); margin-bottom:12px;">
-        <h2 id="introSceneTitle" style="font-family:var(--font-display); font-size:1.35rem; color:#fff; margin-bottom:8px;">GAIbby, la tua AI ecologica</h2>
-        <p id="introSceneCaption" style="font-size:0.92rem; color:var(--text-secondary); line-height:1.5; margin-bottom:14px;">Zero acqua nei data center offline, privacy sul dispositivo e aiuto immediato.</p>
-        <div id="introNarrationBox" style="font-size:0.84rem; background:rgba(0,0,0,0.3); border-left:3px solid var(--gaibby-cyan); padding:10px 14px; border-radius:8px; text-align:left; color:#E2E8F0; width:100%;">
-          Ciao, benvenuto in GAIbby! L'assistente intelligente nato per proteggere il pianeta, risparmiare acqua ed energia, e lavorare anche offline direttamente sul tuo dispositivo.
-        </div>
-      </div>
-      <div class="modal-header" style="justify-content:space-between; border-top:1px solid var(--border-subtle); border-bottom:none;">
-        <button class="icon-btn" id="introTtsBtn" title="Voce Narrante TTS">
-          <svg id="ttsOnIcon" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
-        </button>
-        <div style="display:flex; gap:10px;">
-          <button class="pill-badge" id="introPrevBtn">Indietro</button>
-          <button class="pill-badge" id="introNextBtn" style="background:var(--gaibby-cobalt); color:#fff; border-color:var(--gaibby-cyan);">Avanti</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================
-       MODAL 3: STUDIO CONFIGURATION SHEET
-  ======================================================== -->
-  <div class="modal-overlay" id="studioModal">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3 class="modal-title">Configura Verifica o Studio</h3>
-        <button class="icon-btn" id="closeStudioBtn" aria-label="Chiudi">
-          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <div class="slider-group">
-          <label style="font-weight:600; font-size:0.85rem;">Argomento / Materia</label>
-          <input type="text" class="chat-input" id="studioTopicInput" placeholder="Es. Rivoluzione Francese, Chimica Organica, Equazioni...">
-        </div>
-
-        <div class="slider-group">
-          <label style="font-weight:600; font-size:0.85rem;">Difficoltà</label>
-          <div style="display:flex; gap:8px;">
-            <button class="speedo-pill-btn active" id="diffEasy" style="flex:1; padding:8px;">Facile</button>
-            <button class="speedo-pill-btn" id="diffMed" style="flex:1; padding:8px;">Medio</button>
-            <button class="speedo-pill-btn" id="diffHard" style="flex:1; padding:8px;">Difficile</button>
+        <div class="modal-body">
+          <div class="slider-group">
+            <label for="studioTopicInput" class="settings-label">Argomento / Materia</label>
+            <input type="text" class="chat-input tab-search-input" id="studioTopicInput" placeholder="Es. Rivoluzione Francese, Chimica, Equazioni...">
           </div>
-        </div>
 
-        <!-- Question Types with Colored Borders (Green = included, Red = excluded) -->
-        <div class="slider-group">
-          <label style="font-weight:600; font-size:0.85rem;">Tipologie di Domande (Verde = Inclusa, Rosso = Esclusa)</label>
-          <div style="display:flex; flex-direction:column; gap:8px;">
-            <div id="typeChipMcq" class="quiz-opt-btn" style="border:2px solid var(--eco-mint);" onclick="window.gaibbyApp.toggleQuizType('mcq')">
-              <span>🔘</span>
-              <span style="flex:1;">Risposta Multipla</span>
-              <!-- Toggle A/B/C vs A/B/C/D -->
-              <span class="speedo-pill-btn" id="mcqOptionsCountBtn" onclick="event.stopPropagation(); window.gaibbyApp.toggleMcqCount();">4 Opzioni (A/B/C/D)</span>
-            </div>
-            <div id="typeChipTf" class="quiz-opt-btn" style="border:2px solid var(--eco-mint);" onclick="window.gaibbyApp.toggleQuizType('tf')">
-              <span>⚖️</span>
-              <span style="flex:1;">Vero o Falso (V/F)</span>
-              <span style="font-size:0.75rem; color:var(--eco-mint);">ATTIVO</span>
-            </div>
-            <div id="typeChipOpen" class="quiz-opt-btn" style="border:2px solid var(--eco-mint);" onclick="window.gaibbyApp.toggleQuizType('open')">
-              <span>✍️</span>
-              <span style="flex:1;">Risposta Aperta con Correzione Automatica</span>
-              <span style="font-size:0.75rem; color:var(--eco-mint);">ATTIVO</span>
+          <div class="segmented-row">
+            <button class="speedo-pill-btn" id="quickStudioSchemaBtn">Crea Schema</button>
+            <button class="speedo-pill-btn" id="quickStudioFlashcardsBtn">Crea Flashcard</button>
+          </div>
+
+          <div class="slider-group">
+            <label class="settings-label">Difficoltà verifica</label>
+            <div class="segmented-row">
+              <button class="speedo-pill-btn" id="diffEasy">Facile</button>
+              <button class="speedo-pill-btn active" id="diffMed">Medio</button>
+              <button class="speedo-pill-btn" id="diffHard">Difficile</button>
             </div>
           </div>
-        </div>
 
-        <div class="slider-group">
-          <label style="font-weight:600; font-size:0.85rem;">Scala Voti</label>
-          <div style="display:flex; gap:8px;">
-            <button class="speedo-pill-btn active" id="scaleDec" style="flex:1; padding:8px;">Scolastica (0 - 10)</button>
-            <button class="speedo-pill-btn" id="scaleUni" style="flex:1; padding:8px;">Universitaria (18 - 30)</button>
+          <div class="slider-group">
+            <label class="settings-label">Tipologie di domande</label>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <div id="typeChipMcq" class="quiz-opt-btn" style="border:2px solid var(--eco-mint);" onclick="window.gaibbyApp.toggleQuizType('mcq')">
+                <span style="flex:1;">Risposta Multipla</span>
+                <span class="speedo-pill-btn" id="mcqOptionsCountBtn" onclick="event.stopPropagation(); window.gaibbyApp.toggleMcqCount();">4 Opzioni</span>
+              </div>
+              <div id="typeChipTf" class="quiz-opt-btn" style="border:2px solid var(--eco-mint);" onclick="window.gaibbyApp.toggleQuizType('tf')">
+                <span style="flex:1;">Vero o Falso (V/F)</span>
+                <span style="font-size:0.74rem; color:var(--eco-mint);">ATTIVO</span>
+              </div>
+              <div id="typeChipOpen" class="quiz-opt-btn" style="border:2px solid var(--eco-mint);" onclick="window.gaibbyApp.toggleQuizType('open')">
+                <span style="flex:1;">Risposta Aperta</span>
+                <span style="font-size:0.74rem; color:var(--eco-mint);">ATTIVO</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <label class="settings-label">Scala voti</label>
+            <div class="segmented-row">
+              <button class="speedo-pill-btn active" id="scaleDec">Scolastica (0-10)</button>
+              <button class="speedo-pill-btn" id="scaleUni">Universitaria (18-30)</button>
+            </div>
+          </div>
+
+          <button class="pill-badge" id="generateStudioQuizBtn" style="background:linear-gradient(135deg, var(--gaibby-deep-blue), var(--gaibby-cyan)); color:#fff; justify-content:center; padding:12px; font-size:0.92rem; margin-top:4px; border:none;">
+            Crea Verifica Personalizzata
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAIbby Live Voice Overlay -->
+    <div class="live-fullscreen" id="liveVoiceModal">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div class="pill-badge">
+          <span class="status-dot-pulse"></span>
+          <span id="liveStatusLabel">In ascolto...</span>
+        </div>
+        <button class="icon-btn" id="closeLiveBtn" aria-label="Chiudi Live">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+
+      <div class="live-wave-area">
+        <canvas id="liveWaveCanvas" width="440" height="220"></canvas>
+        <div class="live-transcription-box" id="liveTranscription">
+          Parla pure! GAIbby ti ascolta in tempo reale...
+        </div>
+      </div>
+
+      <div class="live-controls-row">
+        <button class="icon-btn" id="toggleLiveMicBtn" title="Disattiva / Attiva Microfono" aria-label="Microfono">
+          <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/></svg>
+        </button>
+        <button class="live-action-btn" id="interruptLiveBtn" title="Interrompi GAIbby" aria-label="Interrompi">
+          <svg style="width:26px;height:26px;fill:#fff;" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+        </button>
+        <button class="icon-btn" id="liveSendSpeechBtn" title="Invia ora quanto detto" aria-label="Invia">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Code Preview Panel -->
+    <div class="code-preview-panel" id="codePreviewPanel">
+      <div class="preview-tabs">
+        <button class="preview-tab-btn active" id="tabRunBtn">Anteprima</button>
+        <button class="preview-tab-btn" id="tabCodeBtn">Codice</button>
+        <button class="preview-tab-btn" id="tabConsoleBtn">Console</button>
+        <button class="copy-code-btn preview-action-btn" id="copyOnlyScriptBtn" style="margin-left:auto;" title="Copia codice">
+          <span>Copia</span>
+        </button>
+        <button class="copy-code-btn preview-action-btn" id="downloadHtmlBtn" title="Scarica file HTML">
+          <span>HTML</span>
+        </button>
+        <button class="icon-btn preview-close-btn" id="closeCodePreviewBtn" aria-label="Chiudi">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </div>
+
+      <iframe class="preview-iframe" id="codeSandboxFrame" sandbox="allow-scripts" src="about:blank"></iframe>
+      <div id="codeViewArea" style="display:none; padding:14px; overflow:auto; flex:1; font-family:var(--font-mono); font-size:0.82rem; color:#E2E8F0; white-space:pre-wrap;"></div>
+      <div id="consoleViewArea" style="display:none; padding:14px; overflow:auto; flex:1; font-family:var(--font-mono); font-size:0.82rem; color:#94A3B8; background:#010612;"></div>
+    </div>
+
+    <!-- Fullscreen Media & Study Viewer -->
+    <div class="modal-overlay" id="fullscreenViewerModal">
+      <div class="modal-sheet" style="height:88%; max-height:88%;">
+        <div class="modal-header">
+          <h3 class="modal-title" id="fullscreenViewerTitle">Anteprima</h3>
+          <button class="icon-btn" id="closeFullscreenViewerBtn" aria-label="Chiudi">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body" id="fullscreenViewerBody" style="align-items:center;">
+        </div>
+      </div>
+    </div>
+
+    <!-- Sidebar Drawer (Sessions, Eco Badge, Backup) -->
+    <div class="modal-overlay sidebar-overlay" id="sidebarDrawer">
+      <div class="modal-sheet sidebar-sheet">
+        <div class="modal-header">
+          <h3 class="modal-title">Sessioni Chat</h3>
+          <button class="icon-btn" id="closeSidebarBtn" aria-label="Chiudi menu">
+            <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+          </button>
+        </div>
+        <div class="modal-body">
+          <button class="pill-badge" id="newChatBtn" style="justify-content:center; background:var(--gaibby-cobalt); color:#fff; border-color:var(--gaibby-cyan); padding:10px;">
+            + Nuova Conversazione
+          </button>
+
+          <div class="drawer-eco-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-weight:700; color:var(--eco-mint); font-size:0.85rem;">Distintivo Eco</span>
+              <span id="ecoProgressPercent" style="font-family:var(--font-mono); font-weight:700; color:var(--eco-mint);">100%</span>
+            </div>
+            <p style="font-size:0.75rem; color:var(--text-secondary); margin-top:4px;">
+              Abitudini ecologiche attive per risparmiare acqua, batteria ed energia.
+            </p>
+          </div>
+
+          <div style="font-weight:600; font-size:0.85rem; margin-top:4px;">Cronologia Locale</div>
+          <div id="sessionHistoryList" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+          <div style="margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px;">
+            <button class="speedo-pill-btn" id="exportBackupBtn" style="padding:10px;">Esporta Backup JSON</button>
+            <button class="speedo-pill-btn" id="importBackupBtn" style="padding:10px;">Ripristina Backup</button>
+            <input type="file" id="backupFileInput" accept=".json" style="display:none">
           </div>
         </div>
-
-        <button class="pill-badge" id="generateStudioQuizBtn" style="background:linear-gradient(135deg, var(--gaibby-deep-blue), var(--gaibby-cyan)); color:#fff; justify-content:center; padding:12px; font-size:0.95rem; margin-top:10px;">
-          Crea Verifica Personalizzata
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================
-       MODAL 4: 50 MODELS CATALOG SCREEN
-  ======================================================== -->
-  <div class="modal-overlay" id="modelsModal">
-    <div class="modal-sheet" style="max-width:680px;">
-      <div class="modal-header">
-        <h3 class="modal-title">Catalogo Modelli AI (50 Modelli)</h3>
-        <button class="icon-btn" id="closeModelsBtn" aria-label="Chiudi">
-          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <input type="text" class="chat-input" id="modelSearchInput" placeholder="Cerca tra Llama, Gemma, Qwen, StarCoder, Mistral..." style="padding:10px 14px;">
-        <div class="modes-strip" style="background:transparent; padding:0;" id="modelCategoryTabs">
-          <button class="mode-chip active" data-cat="all">Tutti (50)</button>
-          <button class="mode-chip" data-cat="chat">Chat &amp; Logica</button>
-          <button class="mode-chip" data-cat="coding">Codice</button>
-          <button class="mode-chip" data-cat="vision">Vision / OCR</button>
-          <button class="mode-chip" data-cat="audio">Voce &amp; Audio</button>
-          <button class="mode-chip" data-cat="image">Immagini</button>
-        </div>
-        <div id="modelsListContainer" style="display:flex; flex-direction:column; gap:10px;">
-          <!-- Model specs rendered here -->
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================
-       MODAL 5: GAIBBY LIVE VOICE OVERLAY (Matching GaibbyLiveScreen.kt)
-  ======================================================== -->
-  <div class="live-fullscreen" id="liveVoiceModal">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div class="pill-badge">
-        <span class="status-dot-pulse"></span>
-        <span id="liveStatusLabel">In ascolto...</span>
-      </div>
-      <button class="icon-btn" id="closeLiveBtn" aria-label="Chiudi Live">
-        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-      </button>
-    </div>
-
-    <!-- Live Animated Waveform Canvas -->
-    <div class="live-wave-area">
-      <canvas id="liveWaveCanvas" width="600" height="260"></canvas>
-      <div class="live-transcription-box" id="liveTranscription">
-        Parla pure! GAIbby ti ascolta in tempo reale...
       </div>
     </div>
 
-    <!-- Live Controls: Mic Mute, Interrupt, Send -->
-    <div class="live-controls-row">
-      <button class="icon-btn" id="toggleLiveMicBtn" title="Disattiva / Attiva Microfono">
-        <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/></svg>
-      </button>
-      <button class="live-action-btn" id="interruptLiveBtn" title="Interrompi GAIbby">
-        <svg style="width:28px;height:28px;fill:#fff;" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
-      </button>
-      <button class="icon-btn" id="liveSendSpeechBtn" title="Invia ora quanto detto">
-        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
-      </button>
+    <!-- PWA Service Worker Update Banner (Top-positioned inside shell, never covers input bar) -->
+    <div class="pwa-toast" id="pwaUpdateToast" role="status" aria-live="polite">
+      <span>Nuovo aggiornamento disponibile!</span>
+      <button class="pwa-reload-btn" id="pwaReloadBtn">Riavvia</button>
     </div>
-  </div>
-
-  <!-- ========================================================
-       MODAL 6: LIVE CODE PREVIEW PANEL (Matching LiveCodePreviewPanel.kt)
-  ======================================================== -->
-  <div class="code-preview-panel" id="codePreviewPanel">
-    <div class="preview-tabs">
-      <button class="preview-tab-btn active" id="tabRunBtn">Anteprima Sandbox</button>
-      <button class="preview-tab-btn" id="tabCodeBtn">Codice Sorgente</button>
-      <button class="preview-tab-btn" id="tabConsoleBtn">Console Log</button>
-      <button class="copy-code-btn" id="copyOnlyScriptBtn" style="margin-left:auto;">
-        <svg style="width:14px;height:14px;fill:currentColor" viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-        <span>Copia solo script</span>
-      </button>
-      <button class="copy-code-btn" id="downloadHtmlBtn" title="Scarica file HTML">
-        <svg style="width:14px;height:14px;fill:currentColor" viewBox="0 0 24 24"><path d="M5 20h14v-2H5v2zm7-18v10.17l3.59-3.58L17 10l-5 5-5-5 1.41-1.41L11 12.17V2h2z"/></svg>
-        <span>Scarica HTML</span>
-      </button>
-      <button class="icon-btn" id="closeCodePreviewBtn" style="width:36px; height:36px; min-width:36px; min-height:36px;" aria-label="Chiudi">
-        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-      </button>
-    </div>
-
-    <!-- Sandboxed iframe with CSP -->
-    <iframe class="preview-iframe" id="codeSandboxFrame" sandbox="allow-scripts" src="about:blank"></iframe>
-    <div id="codeViewArea" style="display:none; padding:16px; overflow:auto; flex:1; font-family:var(--font-mono); color:#E2E8F0; white-space:pre-wrap;"></div>
-    <div id="consoleViewArea" style="display:none; padding:16px; overflow:auto; flex:1; font-family:var(--font-mono); color:#94A3B8; background:#010612;"></div>
-  </div>
-
-  <!-- ========================================================
-       MODAL 7: FULLSCREEN MEDIA & STUDY VIEWER
-  ======================================================== -->
-  <div class="modal-overlay" id="fullscreenViewerModal">
-    <div class="modal-sheet" style="max-width:850px; height:92vh;">
-      <div class="modal-header">
-        <h3 class="modal-title" id="fullscreenViewerTitle">Visualizzazione a Schermo Intero</h3>
-        <button class="icon-btn" id="closeFullscreenViewerBtn" aria-label="Chiudi">
-          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </button>
-      </div>
-      <div class="modal-body" id="fullscreenViewerBody" style="align-items:center; justify-content:center;">
-        <!-- Fullscreen content injected here -->
-      </div>
-    </div>
-  </div>
-
-  <!-- ========================================================
-       SIDEBAR DRAWER (Sessions, Eco Badge 100%, Backup)
-  ======================================================== -->
-  <div class="modal-overlay" id="sidebarDrawer" style="justify-content:flex-start; padding:0;">
-    <div class="modal-sheet" style="width:320px; height:100%; max-height:100%; border-radius:0; border-right:1px solid var(--border-subtle); border-top:none; border-bottom:none; border-left:none;">
-      <div class="modal-header">
-        <h3 class="modal-title">Sessioni Chat</h3>
-        <button class="icon-btn" id="closeSidebarBtn" aria-label="Chiudi menu">
-          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
-        </button>
-      </div>
-      <div class="modal-body">
-        <button class="pill-badge" id="newChatBtn" style="justify-content:center; background:var(--gaibby-cobalt); color:#fff; border-color:var(--gaibby-cyan); padding:10px;">
-          + Nuova Conversazione
-        </button>
-
-        <!-- Eco Habits 100% Badge Progress -->
-        <div style="background:rgba(0,214,150,0.1); border:1px solid var(--eco-mint); border-radius:14px; padding:12px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:700; color:var(--eco-mint); font-size:0.85rem;">Distintivo Eco 100%</span>
-            <span id="ecoProgressPercent" style="font-family:var(--font-mono); font-weight:700; color:var(--eco-mint);">100%</span>
-          </div>
-          <p style="font-size:0.75rem; color:var(--text-secondary); margin-top:4px;">
-            Hai attivato le 4 abitudini ecologiche di GAIbby per risparmiare risorse idriche ed elettriche!
-          </p>
-        </div>
-
-        <div style="font-weight:600; font-size:0.85rem; margin-top:8px;">Cronologia Locale</div>
-        <div id="sessionHistoryList" style="display:flex; flex-direction:column; gap:6px;">
-          <!-- Sessions list -->
-        </div>
-
-        <div style="margin-top:auto; padding-top:14px; border-top:1px solid rgba(255,255,255,0.1); display:flex; flex-direction:column; gap:8px;">
-          <button class="speedo-pill-btn" id="exportBackupBtn" style="padding:10px;">Esporta Backup JSON</button>
-          <button class="speedo-pill-btn" id="importBackupBtn" style="padding:10px;">Ripristina Backup</button>
-          <input type="file" id="backupFileInput" accept=".json" style="display:none">
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- PWA Service Worker Update Banner Toast -->
-  <div class="pwa-toast" id="pwaUpdateToast">
-    <span>Nuovo aggiornamento di GAIbby disponibile!</span>
-    <button class="pill-badge" id="pwaReloadBtn" style="padding:4px 10px; background:#fff; color:#04112E; border:none;">Riavvia</button>
   </div>
 
   <!-- Core App Controller Script -->

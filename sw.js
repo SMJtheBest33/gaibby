@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gaibby-pwa-v2.1';
+const CACHE_NAME = 'gaibby-pwa-v3.0';
 const CORE_ASSETS = [
   './',
   './index.html',
