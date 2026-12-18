@@ -1,0 +1,59 @@
+{
+  "name": "GAIbby - Assistente AI Ecologico",
+  "short_name": "GAIbby",
+  "description": "Assistente AI offline-first con GAIbby Live, tachimetri ecologici e modalità studio.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "id": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#04112E",
+  "theme_color": "#04112E",
+  "categories": ["productivity", "education", "utilities"],
+  "lang": "it",
+  "dir": "ltr",
+  "icons": [
+    {
+      "src": "./icons/gaibby_logo_blue.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/gaibby_logo_blue.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/gaibby_logo_rainbow.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nuova Chat",
+      "short_name": "Chat",
+      "description": "Avvia una nuova conversazione con GAIbby",
+      "url": "./index.html?action=new-chat",
+      "icons": [{ "src": "./icons/gaibby_logo_blue.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Modalità Studio",
+      "short_name": "Studio",
+      "description": "Genera quiz, schemi e flashcard",
+      "url": "./index.html?mode=studio",
+      "icons": [{ "src": "./icons/gaibby_logo_blue.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "GAIbby Live",
+      "short_name": "Live",
+      "description": "Parla a voce in tempo reale",
+      "url": "./index.html?action=live",
+      "icons": [{ "src": "./icons/gaibby_logo_blue.png", "sizes": "192x192" }]
+    }
+  ]
+}
